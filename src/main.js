@@ -235,8 +235,47 @@ function recentFoods() {
   return items.slice(0, 8);
 }
 
+function catalogIds() {
+  return new Set(state.factorMeals.map((meal) => meal.id));
+}
+
+function boxItemView(item) {
+  if (item?.factorId && !catalogIds().has(item.factorId) && item.needsMacros) {
+    return {
+      ...item,
+      calories: null,
+      protein: null,
+      carbs: null,
+      fat: null,
+      fiber: null,
+      needsMacros: true
+    };
+  }
+  return item;
+}
+
 function boxItems() {
-  return state.box?.items || [];
+  return (state.box?.items || []).map(boxItemView);
+}
+
+async function reconcileSavedBox() {
+  if (!state.box?.items?.length) return;
+  if (state.box.catalogKey === 'factor-canada') return;
+  const ids = catalogIds();
+  const items = state.box.items.map((item) => {
+    if (!item.factorId || ids.has(item.factorId)) return item;
+    return {
+      ...item,
+      calories: null,
+      protein: null,
+      carbs: null,
+      fat: null,
+      fiber: null,
+      needsMacros: true
+    };
+  });
+  state.box = { ...state.box, items, catalogKey: 'factor-canada' };
+  await saveBox(state.box);
 }
 
 function boxLabel() {
@@ -1019,7 +1058,7 @@ function queueBoxImport() {
       yes: 'Add to box',
       onYes: async () => {
         const week = /^\d{4}-\d{2}-\d{2}$/.test(payload.week || '') ? payload.week : todayISO();
-        await saveBox({ id: 'current', week, savedAt: new Date().toISOString(), items });
+        await saveBox({ id: 'current', week, savedAt: new Date().toISOString(), catalogKey: 'factor-canada', items });
         state.pendingImport = null;
         stripBoxFragment();
         await refresh();
@@ -1216,12 +1255,14 @@ async function onClick(event) {
         needsMacros: Boolean(meal.needsMacros)
       };
     });
-    const customItems = boxItems().filter((item) => !item.factorId);
+    const customItems = (state.box?.items || []).filter((item) => !item.factorId);
+    const unknownItems = (state.box?.items || []).filter((item) => item.factorId && !state.factorMeals.some((meal) => meal.id === item.factorId));
     await saveBox({
       id: 'current',
       week: state.box?.week || todayISO(),
       savedAt: new Date().toISOString(),
-      items: [...items, ...customItems]
+      catalogKey: 'factor-canada',
+      items: [...items, ...customItems, ...unknownItems]
     });
     state.sheet = null;
     await refresh();
@@ -1278,7 +1319,7 @@ async function onClick(event) {
     for (const macro of MACROS) next[macro.key] = num(document.querySelector(`[data-macro="${macro.key}"]`).value);
     next.unverified = false;
     if (state.sheet.thenLogBox) {
-      const item = boxItems().find((row) => row.key === state.sheet.thenLogBox);
+      const item = (state.box?.items || []).find((row) => row.key === state.sheet.thenLogBox);
       if (item) {
         for (const macro of MACROS) item[macro.key] = next[macro.key];
         item.needsMacros = MACROS.some((macro) => item[macro.key] == null);
@@ -1650,6 +1691,7 @@ async function boot() {
   const catalog = await res.json();
   state.factorMeals = catalog.meals || [];
   await refresh();
+  await reconcileSavedBox();
   render();
   if (state.settings.onboardingComplete && location.hash.startsWith('#box=')) queueBoxImport();
   window.addEventListener('hashchange', () => {
