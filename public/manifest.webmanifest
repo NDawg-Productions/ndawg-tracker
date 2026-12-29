@@ -1,0 +1,31 @@
+{
+  "name": "Ndawg Tracker",
+  "short_name": "Ndawg",
+  "description": "Private on-device tracker for meals, shots, and weight.",
+  "start_url": "/ndawg-tracker/",
+  "scope": "/ndawg-tracker/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {
+      "src": "/ndawg-tracker/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ndawg-tracker/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/ndawg-tracker/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
