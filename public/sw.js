@@ -1,4 +1,4 @@
-const CACHE = 'ndawg-tracker-v3';
+const CACHE = 'ndawg-tracker-v4';
 const BASE = '/ndawg-tracker/';
 const PRECACHE = [
   BASE,
